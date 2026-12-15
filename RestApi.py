@@ -71,7 +71,7 @@ class myhandler(BaseHTTPRequestHandler):
             self.response_msg(404, errr)
     def do_POST(self):
         if self.path=="/api/users":
-            content_length=int(self.headers["Content-Length"])
+            content_length=int(self.headers.get("Content-Length", 0))
             content=self.rfile.read(content_length)
             decoded=content.decode("utf-8")
             serialize=jsn_loads(decoded)
@@ -88,8 +88,55 @@ class myhandler(BaseHTTPRequestHandler):
         else:
             msg={"Error":"wrong address"}
             self.response_msg(400, msg)
-   
+    def do_PATCH(self):
+        parse_url=urlparse(self.path)
+        if parse_url.path.startswith("/api/users/"):
+            target_name=parse_url.path.rstrip("/").split("/")[-1]
+            try:
+                content_length=int(self.headers.get("Content-Length", 0))
+            except ValueError:
+                 self.response_msg(400, {"error":"valueError"})
+                 return
+            if content_length<=0:
+                self.response_msg(400, {"error":"invalid content"})
+                return
+            read_content=self.rfile.read(content_length)
+            try:
+                decod_content=read_content.decode("utf-8")
+            except UnicodeDecodeError:
+                self.response_msg(400,{"error":"invalid utf-8"})
+                return
+            deserialize=jsn_loads(decod_content)
+            if isinstance(deserialize, dict):
+                keys={"country", "name"}
+                
+                if not set(deserialize.keys()).issubset(keys) or len(deserialize)==0:
+                    self.response_msg(400, {"error": "Provide 'name' or 'country' to update"})
+                    return
+                if "name" in deserialize:
+                    if not isinstance(deserialize["name"], str) or not deserialize["name"].strip():
+                        self.response_msg(400, {"error": "Invalid 'name'"})
+                        return
 
+                if "country" in deserialize:
+                    if not isinstance(deserialize["country"], str) or not deserialize["country"].strip():
+                        self.response_msg(400, {"error": "Invalid 'country'"})
+                        return
+                for user in names:
+                    if user["name"].lower() == target_name.lower():
+                        if "country" in deserialize:
+                            user["country"] = deserialize["country"].strip()
+
+                        if "name" in deserialize:
+                            user["name"] = deserialize["name"].strip()
+                        self.response_msg(200, user)
+                        return
+                self.response_msg(404, {"error": "user not found"})
+            else:
+                self.response_msg(400, {"error": "invalid request body"})
+                return     
+        else:
+            self.response_msg(404, {"error": "wrong address"})
 
 server=HTTPServer(("localhost", 8080), myhandler)
 print("http://localhost:8080/api/users")
