@@ -10,7 +10,7 @@ A lightweight, dependency-free RESTful API built using Python's standard library
 * **Retrieve all users:** Fetch the complete list of stored users in JSON format.
 * **Query filtering:** Filter users dynamically by their `country`.
 * **Add new users:** Create and append new user records with payload validation.
-* **Partial updates (`PATCH`):** Update a specific user's `name`, `country`, or both using a case-insensitive URL lookup.
+* **Partial updates (`PATCH`):** Update a specific user's `name`, `country`, or both using a case-insensitive, URL-decoded lookup (supports names with spaces).
 * **Standard HTTP status codes:** Returns clear JSON responses with appropriate status codes (`200`, `201`, `400`, `404`).
 
 ---
@@ -112,7 +112,7 @@ Validates and appends a new user object to the in-memory list, returning the upd
 * **Request Body:**
   ```json
   {
-      "name": "Chidi",
+      "name": "Chidi Obi",
       "country": "Nigeria"
   }
   ```
@@ -120,7 +120,7 @@ Validates and appends a new user object to the in-memory list, returning the upd
   ```bash
   curl -X POST http://localhost:8080/api/users \
        -H "Content-Type: application/json" \
-       -d '{"name": "Chidi", "country": "Nigeria"}'
+       -d '{"name": "Chidi Obi", "country": "Nigeria"}'
   ```
 * **Success Response (`201 Created`):**
   Returns the updated JSON array containing all users, including the newly added record.
@@ -141,7 +141,7 @@ Validates and appends a new user object to the in-memory list, returning the upd
 ---
 
 ### 4. Update an Existing User
-Partially updates an existing user's `name`, `country`, or both. Lookup by `<name>` in the URL is case-insensitive.
+Partially updates an existing user's `name`, `country`, or both. The `<name>` segment in the URL is case-insensitive and automatically URL-decoded (e.g., `%20` is converted to a space).
 
 * **URL:** `/api/users/<name>`
 * **Method:** `PATCH`
@@ -154,15 +154,15 @@ Partially updates an existing user's `name`, `country`, or both. Lookup by `<nam
   ```
 * **Example Request:**
   ```bash
-  curl -X PATCH http://localhost:8080/api/users/alice \
+  curl -X PATCH http://localhost:8080/api/users/Chidi%20Obi \
        -H "Content-Type: application/json" \
-       -d '{"country": "USA"}'
+       -d '{"country": "Ghana"}'
   ```
 * **Success Response (`200 OK`):**
   ```json
   {
-      "name": "Alice",
-      "country": "USA"
+      "name": "Chidi Obi",
+      "country": "Ghana"
   }
   ```
 * **Error Responses:**
@@ -196,4 +196,3 @@ Partially updates an existing user's `name`, `country`, or both. Lookup by `<nam
 
 * **In-Memory Storage:** Data is stored in a Python list (`names`). Restarting the server resets the data back to the initial four users.
 * **Case-Sensitive Country Filtering:** `GET /api/users?country=nigeria` will not match `"Nigeria"`, though `PATCH` name lookups are case-insensitive.
-* **URL Encoding in `PATCH`:** User names containing spaces (e.g., `/api/users/John%20Doe`) are not URL-decoded before matching.
