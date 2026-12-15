@@ -1,5 +1,5 @@
 from http.server import HTTPServer, BaseHTTPRequestHandler
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse, parse_qs, unquote
 import json
 
 def users_data():
@@ -91,7 +91,8 @@ class myhandler(BaseHTTPRequestHandler):
     def do_PATCH(self):
         parse_url=urlparse(self.path)
         if parse_url.path.startswith("/api/users/"):
-            target_name=parse_url.path.rstrip("/").split("/")[-1]
+            raw_name=parse_url.path.rstrip("/").split("/")[-1]
+            target_name=unquote(raw_name).strip()
             try:
                 content_length=int(self.headers.get("Content-Length", 0))
             except ValueError:
@@ -137,6 +138,7 @@ class myhandler(BaseHTTPRequestHandler):
                 return     
         else:
             self.response_msg(404, {"error": "wrong address"})
+
 
 server=HTTPServer(("localhost", 8080), myhandler)
 print("http://localhost:8080/api/users")
