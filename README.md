@@ -1,6 +1,6 @@
 # Simple Python Users REST API
 
-A lightweight, dependency-free RESTful API built using Python's standard library (`http.server`). It allows clients to retrieve, filter, and add user records stored in memory.
+A lightweight, dependency-free RESTful API built using Python's standard library (`http.server`). It allows clients to retrieve, filter, add, and partially update user records stored in memory.
 
 ---
 
@@ -9,7 +9,8 @@ A lightweight, dependency-free RESTful API built using Python's standard library
 * **Zero external dependencies:** Built purely with Python's built-in `http.server`, `urllib.parse`, and `json` modules.
 * **Retrieve all users:** Fetch the complete list of stored users in JSON format.
 * **Query filtering:** Filter users dynamically by their `country`.
-* **Data validation:** Validates incoming JSON payloads for required fields, data types, and non-empty strings.
+* **Add new users:** Create and append new user records with payload validation.
+* **Partial updates (`PATCH`):** Update a specific user's `name`, `country`, or both using a case-insensitive URL lookup.
 * **Standard HTTP status codes:** Returns clear JSON responses with appropriate status codes (`200`, `201`, `400`, `404`).
 
 ---
@@ -22,12 +23,10 @@ A lightweight, dependency-free RESTful API built using Python's standard library
 
 ## Getting Started
 
-1. **Save the code** to a file named `RestApi.py`.
+1. **Save the code** to a file named `server.py`.
 2. **Start the server** from your terminal:
    ```bash
-   python3 RestApi.py
-   or
-   python RestApi.py
+   python server.py
    ```
 3. The server will start locally and print the base URL:
    ```text
@@ -141,18 +140,60 @@ Validates and appends a new user object to the in-memory list, returning the upd
 
 ---
 
+### 4. Update an Existing User
+Partially updates an existing user's `name`, `country`, or both. Lookup by `<name>` in the URL is case-insensitive.
+
+* **URL:** `/api/users/<name>`
+* **Method:** `PATCH`
+* **Headers:** `Content-Type: application/json`
+* **Request Body:** *(Provide `name`, `country`, or both)*
+  ```json
+  {
+      "country": "Ghana"
+  }
+  ```
+* **Example Request:**
+  ```bash
+  curl -X PATCH http://localhost:8080/api/users/alice \
+       -H "Content-Type: application/json" \
+       -d '{"country": "USA"}'
+  ```
+* **Success Response (`200 OK`):**
+  ```json
+  {
+      "name": "Alice",
+      "country": "USA"
+  }
+  ```
+* **Error Responses:**
+  * `404 Not Found` — User does not exist or invalid route:
+    ```json
+    {
+        "error": "user not found"
+    }
+    ```
+  * `400 Bad Request` — Empty body, invalid UTF-8/JSON, disallowed keys, or blank field values:
+    ```json
+    {
+        "error": "Provide 'name' or 'country' to update"
+    }
+    ```
+
+---
+
 ## Error Handling Summary
 
 | Status Code | Meaning | Trigger |
 | :--- | :--- | :--- |
-| `200 OK` | Request succeeded | Valid `GET` request to `/api/users` |
+| `200 OK` | Request succeeded | Valid `GET` or `PATCH` request |
 | `201 Created` | Resource created | Valid `POST` payload sent to `/api/users` |
-| `400 Bad Request` | Client input error | Missing query value, malformed JSON, invalid fields, or wrong `POST` path |
-| `404 Not Found` | Endpoint does not exist | `GET` request to any route other than `/api/users` |
+| `400 Bad Request` | Client input error | Missing query parameter, malformed JSON, invalid/empty fields, or wrong `POST` path |
+| `404 Not Found` | Resource or route missing | User not found in `PATCH`, or request sent to an unknown endpoint |
 
 ---
 
 ## Limitations
 
 * **In-Memory Storage:** Data is stored in a Python list (`names`). Restarting the server resets the data back to the initial four users.
-* **Case-Sensitive Filtering:** Searching `?country=nigeria` will not match `"Nigeria"`.
+* **Case-Sensitive Country Filtering:** `GET /api/users?country=nigeria` will not match `"Nigeria"`, though `PATCH` name lookups are case-insensitive.
+* **URL Encoding in `PATCH`:** User names containing spaces (e.g., `/api/users/John%20Doe`) are not URL-decoded before matching.
