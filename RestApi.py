@@ -124,7 +124,6 @@ class myhandler(BaseHTTPRequestHandler):
                         self.response_msg(400, {"error": "Invalid 'country'"})
                         return
 
-
                 for user in names:
                     if user["name"].lower() == target_name.lower():
                         if "country" in deserialize:
@@ -190,7 +189,22 @@ class myhandler(BaseHTTPRequestHandler):
         else:
             self.response_msg(400, {"error":"wrong address"})
             return
-                        
+    def do_DELETE(self):
+        parse_url=urlparse(self.path)
+        if parse_url.path.startswith("/api/users/"):
+            raw_name=parse_url.path.rstrip("/").split("/")[-1]
+            target_name=unquote(raw_name).strip()
+            for users in names:
+                if users["name"].lower()== target_name.lower():
+                    data=names[names.index(users)]
+                    names.remove(data)
+                    self.response_msg(200, users)
+                    return
+            self.response_msg(404, {"error":"user not found"})
+        else:
+            self.response_msg(400, {"error":"wrong address"})
+            return
+                                     
 server=HTTPServer(("localhost", 8080), myhandler)
 print("http://localhost:8080/api/users")
 server.serve_forever()
