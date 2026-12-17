@@ -1,17 +1,18 @@
 # Simple Python Users REST API
 
-A lightweight, dependency-free RESTful API built using Python's standard library (`http.server`). It allows clients to retrieve, filter, add, partially update, and fully replace user records stored in memory.
+A lightweight, dependency-free RESTful API built using Python's standard library (`http.server`). It supports full CRUD operations—allowing clients to retrieve, filter, add, partially update, fully replace, and delete user records stored in memory.
 
 ---
 
 ## Features
 
 * **Zero external dependencies:** Built purely with Python's built-in `http.server`, `urllib.parse`, and `json` modules.
-* **Retrieve all users:** Fetch the complete list of stored users in JSON format.
-* **Query filtering:** Filter users dynamically by their `country`.
-* **Add new users:** Create and append new user records with payload validation.
+* **Retrieve all users (`GET`):** Fetch the complete list of stored users in JSON format.
+* **Query filtering (`GET`):** Filter users dynamically by their `country`.
+* **Add new users (`POST`):** Create and append new user records with payload validation.
 * **Partial updates (`PATCH`):** Update a specific user's `name`, `country`, or both using a case-insensitive, URL-decoded lookup (supports names with spaces).
 * **Full replacement (`PUT`):** Completely overwrite an existing user record by providing both `name` and `country`.
+* **Delete users (`DELETE`):** Remove a user record by name using a case-insensitive, URL-decoded lookup.
 * **Standard HTTP status codes:** Returns clear JSON responses with appropriate status codes (`200`, `201`, `400`, `404`).
 
 ---
@@ -224,18 +225,50 @@ Completely overwrites an existing user record. Both `name` and `country` must be
 
 ---
 
+### 6. Delete a User
+Removes an existing user from the in-memory list and returns the deleted user object. The `<name>` segment in the URL is case-insensitive and automatically URL-decoded.
+
+* **URL:** `/api/users/<name>`
+* **Method:** `DELETE`
+* **Example Request:**
+  ```bash
+  curl -X DELETE http://localhost:8080/api/users/Alice%20Smith
+  ```
+* **Success Response (`200 OK`):**
+  ```json
+  {
+      "name": "Alice Smith",
+      "country": "Canada"
+  }
+  ```
+* **Error Responses:**
+  * `404 Not Found` — User does not exist:
+    ```json
+    {
+        "error": "user not found"
+    }
+    ```
+  * `400 Bad Request` — Invalid endpoint route:
+    ```json
+    {
+        "error": "wrong address"
+    }
+    ```
+
+---
+
 ## Error Handling Summary
 
 | Status Code | Meaning | Trigger |
 | :--- | :--- | :--- |
-| `200 OK` | Request succeeded | Valid `GET`, `PATCH`, or `PUT` request |
+| `200 OK` | Request succeeded | Valid `GET`, `PATCH`, `PUT`, or `DELETE` request |
 | `201 Created` | Resource created | Valid `POST` payload sent to `/api/users` |
-| `400 Bad Request` | Client input error | Missing query parameter, malformed JSON/UTF-8, invalid/missing fields, or wrong `POST`/`PUT` path |
-| `404 Not Found` | Resource or route missing | User not found in `PATCH`/`PUT`, or request sent to an unknown `GET`/`PATCH` endpoint |
+| `400 Bad Request` | Client input error | Missing query parameter, malformed JSON/UTF-8, invalid/missing fields, or wrong `POST`/`PUT`/`DELETE` path |
+| `404 Not Found` | Resource or route missing | User not found in `PATCH`/`PUT`/`DELETE`, or unknown `GET`/`PATCH` endpoint |
 
 ---
 
 ## Limitations
 
 * **In-Memory Storage:** Data is stored in a Python list (`names`). Restarting the server resets the data back to the initial four users.
-* **Case-Sensitive Country Filtering:** `GET /api/users?country=nigeria` will not match `"Nigeria"`, though `PATCH` and `PUT` name lookups are case-insensitive.
+* **Case-Sensitive Country Filtering:** `GET /api/users?country=nigeria` will not match `"Nigeria"`, though `PATCH`, `PUT`, and `DELETE` name lookups are case-insensitive.
