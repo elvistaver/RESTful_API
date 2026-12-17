@@ -123,6 +123,8 @@ class myhandler(BaseHTTPRequestHandler):
                     if not isinstance(deserialize["country"], str) or not deserialize["country"].strip():
                         self.response_msg(400, {"error": "Invalid 'country'"})
                         return
+
+
                 for user in names:
                     if user["name"].lower() == target_name.lower():
                         if "country" in deserialize:
@@ -132,14 +134,63 @@ class myhandler(BaseHTTPRequestHandler):
                             user["name"] = deserialize["name"].strip()
                         self.response_msg(200, user)
                         return
+
                 self.response_msg(404, {"error": "user not found"})
             else:
                 self.response_msg(400, {"error": "invalid request body"})
                 return     
         else:
             self.response_msg(404, {"error": "wrong address"})
-
-
+    def do_PUT(self):
+        parsse_url=urlparse(self.path)
+        if parsse_url.path.startswith("/api/users/"):
+            raw_namee=parsse_url.path.rstrip("/").split("/")[-1]
+            target_namee=unquote(raw_namee).strip()
+            try:
+                content_length=int(self.headers.get("Content-Length", 0))
+            except ValueError:
+                self.response_msg(400, {"error":"value error"})
+                return
+            if content_length<=0:
+                self.response_msg(400, {"error":"invalid content"})
+                return
+            read_content=self.rfile.read(content_length)
+            try:
+                decode_content=read_content.decode("utf-8")
+            except UnicodeDecodeError:
+                self.response_msg(400, {"error":"UnicodeDecodeError"})
+                return
+            deserialized=jsn_loads(decode_content)
+            if not isinstance(deserialized, dict):
+                self.response_msg(400, {"error":"inavalid request body"})
+                return
+            else:
+                keyys={"name", "country"}
+                if set(deserialized.keys())!= keyys:
+                    self.response_msg(400, {"error": "Provide 'name' and 'country' to update"})
+                    return
+                if "name" in deserialized:
+                    if not isinstance(deserialized["name"], str) or not deserialized["name"].strip():
+                        self.response_msg(400, {"error":"invalid name"})
+                        return
+                if "country" in deserialized:
+                    if not isinstance(deserialized["country"], str) or not deserialized["country"].strip():
+                        self.response_msg(400, {"error":"invalid country"})
+                        return
+                for users in names:
+                    if users["name"].lower()==target_namee.lower():
+                        new={
+                            "name":deserialized["name"].strip(),
+                            "country":deserialized["country"].strip()
+                        }
+                        names[names.index(users)]=new
+                        self.response_msg(200, new)                        
+                        return
+                self.response_msg(404, {"error":"user not found"})
+        else:
+            self.response_msg(400, {"error":"wrong address"})
+            return
+                        
 server=HTTPServer(("localhost", 8080), myhandler)
 print("http://localhost:8080/api/users")
 server.serve_forever()
