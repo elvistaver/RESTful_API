@@ -1,6 +1,6 @@
 # Simple Python Users REST API
 
-A lightweight, dependency-free RESTful API built using Python's standard library (`http.server`). It allows clients to retrieve, filter, add, and partially update user records stored in memory.
+A lightweight, dependency-free RESTful API built using Python's standard library (`http.server`). It allows clients to retrieve, filter, add, partially update, and fully replace user records stored in memory.
 
 ---
 
@@ -11,6 +11,7 @@ A lightweight, dependency-free RESTful API built using Python's standard library
 * **Query filtering:** Filter users dynamically by their `country`.
 * **Add new users:** Create and append new user records with payload validation.
 * **Partial updates (`PATCH`):** Update a specific user's `name`, `country`, or both using a case-insensitive, URL-decoded lookup (supports names with spaces).
+* **Full replacement (`PUT`):** Completely overwrite an existing user record by providing both `name` and `country`.
 * **Standard HTTP status codes:** Returns clear JSON responses with appropriate status codes (`200`, `201`, `400`, `404`).
 
 ---
@@ -140,7 +141,7 @@ Validates and appends a new user object to the in-memory list, returning the upd
 
 ---
 
-### 4. Update an Existing User
+### 4. Partially Update an Existing User
 Partially updates an existing user's `name`, `country`, or both. The `<name>` segment in the URL is case-insensitive and automatically URL-decoded (e.g., `%20` is converted to a space).
 
 * **URL:** `/api/users/<name>`
@@ -181,18 +182,60 @@ Partially updates an existing user's `name`, `country`, or both. The `<name>` se
 
 ---
 
+### 5. Fully Replace an Existing User
+Completely overwrites an existing user record. Both `name` and `country` must be provided in the request body. The `<name>` segment in the URL is case-insensitive and automatically URL-decoded.
+
+* **URL:** `/api/users/<name>`
+* **Method:** `PUT`
+* **Headers:** `Content-Type: application/json`
+* **Request Body:** *(Both fields required)*
+  ```json
+  {
+      "name": "Alice Smith",
+      "country": "Canada"
+  }
+  ```
+* **Example Request:**
+  ```bash
+  curl -X PUT http://localhost:8080/api/users/alice \
+       -H "Content-Type: application/json" \
+       -d '{"name": "Alice Smith", "country": "Canada"}'
+  ```
+* **Success Response (`200 OK`):**
+  ```json
+  {
+      "name": "Alice Smith",
+      "country": "Canada"
+  }
+  ```
+* **Error Responses:**
+  * `404 Not Found` — User does not exist:
+    ```json
+    {
+        "error": "user not found"
+    }
+    ```
+  * `400 Bad Request` — Missing either `name` or `country`, extra keys, invalid types/blank strings, malformed JSON/UTF-8, or wrong route:
+    ```json
+    {
+        "error": "Provide 'name' and 'country' to update"
+    }
+    ```
+
+---
+
 ## Error Handling Summary
 
 | Status Code | Meaning | Trigger |
 | :--- | :--- | :--- |
-| `200 OK` | Request succeeded | Valid `GET` or `PATCH` request |
+| `200 OK` | Request succeeded | Valid `GET`, `PATCH`, or `PUT` request |
 | `201 Created` | Resource created | Valid `POST` payload sent to `/api/users` |
-| `400 Bad Request` | Client input error | Missing query parameter, malformed JSON, invalid/empty fields, or wrong `POST` path |
-| `404 Not Found` | Resource or route missing | User not found in `PATCH`, or request sent to an unknown endpoint |
+| `400 Bad Request` | Client input error | Missing query parameter, malformed JSON/UTF-8, invalid/missing fields, or wrong `POST`/`PUT` path |
+| `404 Not Found` | Resource or route missing | User not found in `PATCH`/`PUT`, or request sent to an unknown `GET`/`PATCH` endpoint |
 
 ---
 
 ## Limitations
 
 * **In-Memory Storage:** Data is stored in a Python list (`names`). Restarting the server resets the data back to the initial four users.
-* **Case-Sensitive Country Filtering:** `GET /api/users?country=nigeria` will not match `"Nigeria"`, though `PATCH` name lookups are case-insensitive.
+* **Case-Sensitive Country Filtering:** `GET /api/users?country=nigeria` will not match `"Nigeria"`, though `PATCH` and `PUT` name lookups are case-insensitive.
